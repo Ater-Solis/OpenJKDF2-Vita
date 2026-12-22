@@ -113,6 +113,8 @@ build_winxp32/*
 build_dreamcast/*
 build_vita_df2/*
 build_vita_mots/*
+!livearea/DF2/
+!livearea/MOTS/
 nintendo-dsi-debug/*
 flatpak_openjkdf2/*
 .flatpak-builder/*

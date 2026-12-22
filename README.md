@@ -180,7 +180,7 @@ The original `.smk` (DF2) and `.san` (MotS) cutscenes are large and slow to load
 .\build_vita.ps1 -Target df2
 .\build_vita.ps1 -Target mots
 ```
-Outputs are written to `build_vita_df2/openjkdf2_vita.vpk` and `build_vita_mots/openjkmots_vita.vpk`. Any LiveArea assets placed in `build_vita_df2/sce_sys/` or `build_vita_mots/sce_sys/` (`icon0.png` 128×128, `livearea/contents/bg.png` 840×500, `startup.png` 280×158, all 8-bit indexed PNG, plus `template.xml`) are automatically bundled into the VPK.
+Outputs are written to `build_vita_df2/openjkdf2_vita.vpk` and `build_vita_mots/openjkmots_vita.vpk`.
 
 ## Building
 
