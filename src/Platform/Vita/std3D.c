@@ -1016,14 +1016,18 @@ int std3D_StartScene()
 
     vita_update_world_palettes();
 
-    // Cache canvas->display scale once per scene instead of per render-list batch
-    {
+    // Cache canvas->display scale once per 3D scene (only when jkGame_isDDraw is active;
+    // in menus, rdCamera_pCurCamera->pCanvas may be uninitialized/freed!)
+    if (jkGame_isDDraw) {
         int surfW = VITA_DISPLAY_WIDTH, surfH = VITA_DISPLAY_HEIGHT;
         int presentW = VITA_DISPLAY_WIDTH, presentH = VITA_DISPLAY_HEIGHT;
         Video_GetActiveCanvasSurfaceSize(&surfW, &surfH);
         stdDisplay_GetPresentSize(&presentW, &presentH);
         s_sceneScaleX = (surfW > 0) ? ((float)presentW / (float)surfW) : 1.0f;
         s_sceneScaleY = (surfH > 0) ? ((float)presentH / (float)surfH) : 1.0f;
+    } else {
+        s_sceneScaleX = 1.0f;
+        s_sceneScaleY = 1.0f;
     }
 
     // Reset per-frame dynamic pools for this backbuffer slot

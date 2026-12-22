@@ -204,9 +204,8 @@ void stdControl_VitaForceShowKeyboard(void)
 
 void stdControl_ShowSystemKeyboard()
 {
-    if (s_imeActive || s_imeDismissedForFocus)
-        return;
-    vita_open_ime_internal();
+    // On Vita, OSK is opened explicitly via Cross or Triangle on a focused textbox
+    // (stdControl_VitaForceShowKeyboard) to prevent infinite auto-reopen loops.
 }
 
 void stdControl_HideSystemKeyboard()
@@ -351,9 +350,9 @@ void stdControl_ReadControls()
                 Window_lastYRel += (int)(ny * (0.35f + 0.65f * ay) * 20.0f);
             }
         } else {
-            // In menus, right stick can also navigate focus via jkGuiRend_UpdateController()
-            stdControl_aAxisStates[AXIS_JOY1_Z] = (rx * 0x7FFF) / 128;
-            stdControl_aAxisStates[AXIS_JOY1_R] = (ry * 0x7FFF) / 128;
+            // In menus, only D-Pad & Left Stick navigate focus (ignore right stick to prevent stick-drift jumps)
+            stdControl_aAxisStates[AXIS_JOY1_Z] = 0;
+            stdControl_aAxisStates[AXIS_JOY1_R] = 0;
         }
 
         if (lx || ly || rx || ry || b) {

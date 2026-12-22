@@ -909,8 +909,8 @@ int vitaSound_PushCutscenePcm(const void* pcm, uint32_t bytes, uint32_t sampleRa
         return 0;
     }
 
-    // Keep max ~185 ms buffered (~8 packets @ 44.1 kHz stereo) for tight A/V sync
-    const uint32_t maxQueued = 32768u;
+    // Keep max ~70 ms buffered (~3 packets @ 44.1 kHz stereo) so SceAvPlayer's A/V clock advances smoothly
+    const uint32_t maxQueued = 12288u;
     uint32_t used = s_csRingW - s_csRingR;
     if (used + bytes > maxQueued) {
         vita_audio_unlock();

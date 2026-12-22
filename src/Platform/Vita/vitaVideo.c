@@ -292,8 +292,8 @@ int vitaVideo_TryPlayMp4(const char* srcPath)
     initData.memoryReplacement.deallocateTexture = av_free_tex;
     initData.eventReplacement.objectPointer      = &evState;
     initData.eventReplacement.eventCallback      = av_event_cb;
-    initData.basePriority                        = 0xA0;
-    initData.numOutputVideoFrameBuffers          = 2;
+    initData.basePriority                        = 0x60;
+    initData.numOutputVideoFrameBuffers          = 4;
     initData.autoStart                           = SCE_TRUE;
 
     SceAvPlayerHandle player = sceAvPlayerInit(&initData);
@@ -369,18 +369,28 @@ int vitaVideo_TryPlayMp4(const char* srcPath)
     }
 
     SceAvPlayerFrameInfo vFrame;
+    SceAvPlayerFrameInfo lastFrame;
     memset(&vFrame, 0, sizeof(vFrame));
+    memset(&lastFrame, 0, sizeof(lastFrame));
+    int hasFrame = 0;
     uint32_t framesDrawn = 0;
 
     std3D_VitaSetVideoVblankMode(1);
     while (!skipped && sceAvPlayerIsActive(player)) {
         if (sceAvPlayerGetVideoData(player, &vFrame)) {
             if (vFrame.pData && vFrame.details.video.width > 0 && vFrame.details.video.height > 0) {
-                std3D_VitaDrawYuvFrame(vFrame.pData, vFrame.details.video.width, vFrame.details.video.height);
+                lastFrame = vFrame;
+                hasFrame = 1;
                 framesDrawn++;
             }
+        }
+
+        if (hasFrame) {
+            // Present on every 60 Hz VBlank (standard SceAvPlayer cadence) so 15 fps frames
+            // land cleanly on exact VBlank boundaries with zero judder.
+            std3D_VitaDrawYuvFrame(lastFrame.pData, lastFrame.details.video.width, lastFrame.details.video.height);
         } else {
-            sceKernelDelayThread(1000);
+            sceKernelDelayThread(4000);
         }
 
         if (sceCtrlPeekBufferPositive(0, &pad, 1) >= 0) {

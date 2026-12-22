@@ -2181,6 +2181,11 @@ void jkGuiRend_CheckBoxDraw(jkGuiElement *element, jkGuiMenu *menu, tVBuffer *vb
         drawRect.x = v15 + v9;
         stdFont_Draw3(vbuf, menu->fonts[v17 + (v14 == element)], element->rect.y, &drawRect, 2, element->wstr, 1);
     }
+#ifdef TARGET_VITA
+    if (menu->lastMouseOverClickable == element) {
+        jkGuiRend_DrawRect(vbuf, &element->rect, menu->textBoxCursorColor);
+    }
+#endif
 }
 
 int jkGuiRend_DrawClickableAndUpdatebool(jkGuiElement *element, jkGuiMenu *menu, int32_t a, int32_t b, BOOL c)
@@ -2390,7 +2395,7 @@ LABEL_47:
 
         case WM_PAINT:
         {
-#ifdef SDL2_RENDER
+#if defined(SDL2_RENDER) || defined(TARGET_VITA)
             if (!jkGuiRend_bNeedPaint)
             {
                 jkGuiRend_FlipAndDraw(jkGuiRend_activeMenu, 0);
@@ -2423,6 +2428,11 @@ LABEL_47:
 
 void jkGuiRend_UpdateMouse()
 {
+#ifdef TARGET_VITA
+    // Menus are 100% button-controlled on Vita; never let hidden mouse coordinates
+    // override or clear the button-highlighted menu element.
+    return;
+#endif
     int32_t mouseX; // eax
     int32_t mouseY; // ecx
     struct tagPOINT Point; // [esp+0h] [ebp-8h]
@@ -3006,6 +3016,11 @@ void jkGuiRend_TextBoxDraw(jkGuiElement *element, jkGuiMenu *menu, tVBuffer *vbu
     if ( menu->focusedElement == element )
         jkGuiRend_DrawRect(vbuf, (rdRect *)&element->texInfo.maxTextEntries, menu->fillColor);
     jkGuiRend_DrawRect(vbuf, &element->rect, menu->fillColor);
+#ifdef TARGET_VITA
+    if ( menu->focusedElement == element || menu->lastMouseOverClickable == element ) {
+        jkGuiRend_DrawRect(vbuf, &element->rect, menu->textBoxCursorColor);
+    }
+#endif
     if ( element->texInfo.textHeight == element->texInfo.numTextEntries )
     {
         element->texInfo.numTextEntries = 0;
@@ -3490,6 +3505,26 @@ void jkGuiRend_UpdateController()
         jkGuiMenu* pB1Menu = jkGuiRend_activeMenu;
         lastB1 = valB1; // Ugh, recursion junk
 
+#ifdef TARGET_VITA
+        // On Vita, Cross activates the highlighted/focused element directly instead of
+        // sending VK_RETURN (which would hijack selection to pReturnKeyShortcutElement,
+        // e.g. jumping to Objectives instead of Map). On a textbox, Cross opens Vita OSK.
+        if (jkGuiRend_activeMenu->focusedElement && jkGuiRend_activeMenu->focusedElement->type == ELEMENT_TEXTBOX) {
+            extern void stdControl_VitaForceShowKeyboard(void);
+            stdControl_VitaForceShowKeyboard();
+        }
+        else if (jkGuiRend_activeMenu != &jkGuiSaveLoad_menu && !(jkGuiRend_activeMenu == &jkGuiDialog_OkCancel_menu && jkGuiRend_lastActiveMenu == &jkGuiSaveLoad_menu)) {
+            jkGuiElement* pTarget = jkGuiRend_activeMenu->lastMouseOverClickable;
+            if (pTarget) {
+                int32_t cx = pTarget->rect.x + pTarget->rect.width / 2;
+                int32_t cy = pTarget->rect.y + pTarget->rect.height / 2;
+                jkGuiRend_activeMenu->lastMouseDownClickable = pTarget;
+                jkGuiRend_InvokeClicked(pTarget, jkGuiRend_activeMenu, cx, cy, 1);
+            } else {
+                jkGuiRend_WindowHandler(0, WM_KEYFIRST, VK_RETURN, 0, 0);
+            }
+        }
+#else
         // HACK: Prevent player from killing themselves on load or save
         if (jkGuiRend_activeMenu != &jkGuiSaveLoad_menu && !(jkGuiRend_activeMenu == &jkGuiDialog_OkCancel_menu && jkGuiRend_lastActiveMenu == &jkGuiSaveLoad_menu)) {
             jkGuiElement* prevFocusedElement = jkGuiRend_activeMenu->focusedElement;
@@ -3500,12 +3535,26 @@ void jkGuiRend_UpdateController()
             }
             stdPlatform_Printf("a1\n");
         }
+#endif
     }
     else if (lastB1 && !valB1) {
         jkGuiMenu* pB1Menu = jkGuiRend_activeMenu;
         lastB1 = valB1; // Ugh, recursion junk
 
         if ((jkGuiRend_activeMenu == &jkGuiSaveLoad_menu || (jkGuiRend_activeMenu == &jkGuiDialog_OkCancel_menu && jkGuiRend_lastActiveMenu == &jkGuiSaveLoad_menu)) && jkGuiRend_B1Menu == jkGuiRend_activeMenu) {
+#ifdef TARGET_VITA
+            jkGuiElement* pTarget = jkGuiRend_activeMenu->lastMouseOverClickable;
+            if (pTarget && pTarget->type == ELEMENT_TEXTBOX) {
+                // Already handled on press (opens OSK)
+            } else if (pTarget) {
+                int32_t cx = pTarget->rect.x + pTarget->rect.width / 2;
+                int32_t cy = pTarget->rect.y + pTarget->rect.height / 2;
+                jkGuiRend_activeMenu->lastMouseDownClickable = pTarget;
+                jkGuiRend_InvokeClicked(pTarget, jkGuiRend_activeMenu, cx, cy, 1);
+            } else {
+                jkGuiRend_WindowHandler(0, WM_KEYFIRST, VK_RETURN, 0, 0);
+            }
+#else
             jkGuiElement* prevFocusedElement = jkGuiRend_activeMenu->focusedElement;
             jkGuiRend_WindowHandler(0, WM_KEYFIRST, VK_RETURN, 0, 0);
             if (prevFocusedElement == jkGuiRend_activeMenu->focusedElement && pB1Menu == jkGuiRend_activeMenu) {
@@ -3513,6 +3562,7 @@ void jkGuiRend_UpdateController()
                 jkGuiRend_InvokeClicked(jkGuiRend_activeMenu->lastMouseOverClickable, jkGuiRend_activeMenu, jkGuiRend_mouseX, jkGuiRend_mouseY, 1);
             }
             stdPlatform_Printf("a2\n");
+#endif
         }
 
         if (jkGuiRend_activeMenu) {
@@ -3533,6 +3583,7 @@ void jkGuiRend_UpdateController()
         }
     }
 
+#ifndef TARGET_VITA
     if (!stdControl_IsSystemKeyboardShowing() || jkGuiRend_activeMenu->focusedElement != currentKeyboardFocusedElement) {
         stdControl_HideSystemKeyboard();
         keyboardShowedLastUpdate = 0;
@@ -3553,6 +3604,7 @@ void jkGuiRend_UpdateController()
         keyboardShowedLastUpdate = 0;
         currentKeyboardFocusedElement = NULL;
     }
+#endif
 
     if (jkGuiRend_activeMenu != jkGuiRend_lastActiveMenu) {
         jkGuiRend_lastActiveMenu = jkGuiRend_activeMenu;
