@@ -113,6 +113,30 @@ typedef struct stdMaxmodBuffer
 } stdMaxmodBuffer;
 #endif
 
+#ifdef STDSOUND_VITA
+typedef struct stdSoundVitaBuffer {
+    void* data;
+    int format;
+    int bStereo;
+    int bitsPerSample;
+    uint32_t nSamplesPerSec;
+    int bufferBytes;
+    int bufferLen;
+    int refcnt;
+    flex_t vol;
+    int bIsCopy;
+    rdVector3 pos;
+    rdVector3 vel;
+    int bIs3D;
+    int bPlaying;
+    int bLooping;
+    flex_t pan;
+    uint32_t freqHz;
+    void* pSample;    // refcounted vitaSample*
+    int voiceIdx;     // active mixer voice index, or -1
+} stdSoundVitaBuffer;
+#endif
+
 #ifdef STDSOUND_DREAMCAST
 typedef struct stdSoundDreamcastBuffer {
     void* data;

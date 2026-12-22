@@ -13,6 +13,9 @@
 #include "Main/Main.h"
 #include "General/stdString.h"
 #include "Main/jkDev.h"
+#ifdef TARGET_VITA
+#include "Engine/sithCamera.h"
+#endif
 
 #define SITHINVENTORY_NUM_USABLE_POWERKEYBINDS \
     (SITHINVENTORY_NUM_POWERKEYBINDS - 1)
@@ -391,7 +394,26 @@ void sithInventory_SetCurrentWeapon(SithThing *pThing, int weaponID)
 {
     if (!pThing || !pThing->actorParams.pPlayer) return; // Added: Prevent nullptr deref
 
+    int prevWeaponID = pThing->actorParams.pPlayer->curWeaponID;
     pThing->actorParams.pPlayer->curWeaponID = weaponID;
+
+#ifdef TARGET_VITA
+    // Default melee (fists) and lightsaber to third-person, all other guns to first-person.
+    // Only auto-switch on weapon change while in normal 1P/3P view (never hijack cutscene cameras).
+    if (pThing == sithPlayer_g_pLocalPlayerThing && weaponID > 0 && weaponID != prevWeaponID) {
+        if (sithCamera_g_pCurCamera == &sithCamera_g_aCameras[0] || sithCamera_g_pCurCamera == &sithCamera_g_aCameras[1]) {
+            int wantThirdPerson = (weaponID == SITHBIN_FISTS
+                                   || weaponID == SITHBIN_LIGHTSABER
+                                   || MOTS_ONLY_FLAG(weaponID == SITHBIN_MOTS_FISTS)
+                                   || MOTS_ONLY_FLAG(weaponID == SITHBIN_MOTS_LIGHTSABER));
+            int targetCam = wantThirdPerson ? 1 : 0;
+            if (sithCamera_g_curCycleCamNum != targetCam) {
+                sithCamera_g_curCycleCamNum = targetCam;
+                sithCamera_SetCurrentCamera(&sithCamera_g_aCameras[targetCam]);
+            }
+        }
+    }
+#endif
 }
 
 int sithInventory_GetCurrentItem(SithThing *pThing)

@@ -1,0 +1,9 @@
+// PS Vita sceGxm fragment shader: opaque textured world geometry (no discard -> full SGX543 HSR).
+float4 main(
+    float2 vTexCoord : TEXCOORD0,
+    float4 vColor    : COLOR0,
+    uniform sampler2D uTex : TEXUNIT0) : COLOR
+{
+    float4 t = tex2D(uTex, vTexCoord);
+    return float4(t.rgb * vColor.rgb, t.a * vColor.a);
+}

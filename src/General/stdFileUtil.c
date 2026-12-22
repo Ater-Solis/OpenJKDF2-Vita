@@ -392,7 +392,7 @@ int stdFileUtil_Deltree(const char* lpPathName)
     }
 #endif
 
-#ifndef TARGET_RETRO_HOMEBREW
+#if !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     nftw(tmp, rmFiles, 10, FTW_DEPTH|FTW_MOUNT|FTW_PHYS);
 #else
     DIR *dir;
@@ -452,7 +452,11 @@ static int parse_ext(const struct dirent *dir)
     if(!dir)
         return 0;
 
+#ifdef TARGET_VITA
+    if(SCE_S_ISREG(dir->d_stat.st_mode))
+#else
     if(dir->d_type == DT_REG) 
+#endif
     {
         const char *ext = strrchr(dir->d_name,'.');
         if((!ext) || (ext == dir->d_name)) {
@@ -540,7 +544,11 @@ int stdFileUtil_FindNext(stdFileSearch *a1, stdFileSearchResult *a2)
     strncpy(a2->fpath, iter->d_name, sizeof(a2->fpath));
 
     a2->time_write = 0;
+#ifdef TARGET_VITA
+    a2->is_subdirectory = SCE_S_ISDIR(iter->d_stat.st_mode) ? 0x10 : 0;
+#else
     a2->is_subdirectory = iter->d_type == DT_DIR ? 0x10 : 0;
+#endif
 
     return 1;
 }

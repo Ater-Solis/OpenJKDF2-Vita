@@ -57,6 +57,7 @@ if(EXPERIMENTAL_FIXED_POINT)
     add_definitions(-DEXPERIMENTAL_FIXED_POINT)
 endif()
 
+if(NOT TARGET_VITA)
 find_package(GLUT)
 if(NOT FreeGLUT_FOUND OR CMAKE_CROSSCOMPILING)
     message(STATUS "Going to build “FreeGLUT 3.4.0” from Git module")
@@ -74,14 +75,17 @@ if((NOT GLEW_FOUND OR CMAKE_CROSSCOMPILING) AND NOT PLAT_WASM AND NOT TARGET_USE
     message(STATUS "Going to build “GLEW 2.2.0” from Git module")
     include(build_glew)
 endif()
+endif()
 
 if (NOT TARGET_USE_BASICSOCKETS AND NOT TARGET_USE_GAMENETWORKINGSOCKETS)
     set(TARGET_USE_NOSOCKETS TRUE)
 endif()
 
 
+if(NOT TARGET_VITA)
 message(STATUS "Going to build “zlib 1.2.13” from Git module")
 include(build_zlib)
+endif()
 
 if(TARGET_USE_PHYSFS)
     message(STATUS "Going to build “PhysFS 3.2.0” from Git module")
@@ -140,8 +144,10 @@ if(TARGET_USE_NOSOCKETS AND NOT TARGET_HOOKS)
     add_definitions(-DPLATFORM_NOSOCKETS)
 endif()
 
+if(NOT TARGET_VITA)
 message(STATUS "Going to build “libpng 1.6.39” from Git module")
 include(build_libpng)
+endif()
 
 if(TARGET_USE_LIBSMACKER)
     list(APPEND ENGINE_SOURCE_FILES ${PROJECT_SOURCE_DIR}/src/external/libsmacker/smacker.c ${PROJECT_SOURCE_DIR}/src/external/libsmacker/smk_bitstream.c ${PROJECT_SOURCE_DIR}/src/external/libsmacker/smk_hufftree.c)
@@ -203,6 +209,8 @@ elseif(TARGET_TWL)
     add_compile_definitions(STDSOUND_MAXMOD)
 elseif(TARGET_DREAMCAST)
     add_compile_definitions(STDSOUND_DREAMCAST)
+elseif(TARGET_VITA)
+    add_compile_definitions(STDSOUND_VITA)
 else()
     add_compile_definitions(STDSOUND_NULL)
 endif()
@@ -262,6 +270,13 @@ if(TARGET_DREAMCAST)
     list(APPEND ENGINE_SOURCE_FILES ${TARGET_DREAMCAST_SRCS})
     # Shared dlmalloc (ONLY_MSPACES) backs the tracked engine heap in stdPlatform.c.
     list(APPEND ENGINE_SOURCE_FILES ${PROJECT_SOURCE_DIR}/src/Platform/TWL/dlmalloc.c)
+    # No hardware-accelerated dev console (it relies on the SDL2/GL UI text path).
+    list(REMOVE_ITEM ENGINE_SOURCE_FILES ${PROJECT_SOURCE_DIR}/src/Main/jkQuakeConsole.c)
+endif()
+
+if(TARGET_VITA)
+    file(GLOB TARGET_VITA_SRCS ${PROJECT_SOURCE_DIR}/src/Platform/Vita/*.c)
+    list(APPEND ENGINE_SOURCE_FILES ${TARGET_VITA_SRCS})
     # No hardware-accelerated dev console (it relies on the SDL2/GL UI text path).
     list(REMOVE_ITEM ENGINE_SOURCE_FILES ${PROJECT_SOURCE_DIR}/src/Main/jkQuakeConsole.c)
 endif()

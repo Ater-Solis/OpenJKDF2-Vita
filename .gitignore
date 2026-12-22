@@ -111,6 +111,8 @@ build_nintendo_dsi/*
 build_win32/*
 build_winxp32/*
 build_dreamcast/*
+build_vita_df2/*
+build_vita_mots/*
 nintendo-dsi-debug/*
 flatpak_openjkdf2/*
 .flatpak-builder/*

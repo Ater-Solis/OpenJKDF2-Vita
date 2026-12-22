@@ -1,0 +1,13 @@
+// PS Vita sceGxm vertex shader for 2D menu/HUD/cursor quads in NDC space.
+void main(
+    float2 aPosition : POSITION,
+    float2 aTexCoord : TEXCOORD0,
+    float4 aColor    : COLOR0,
+    out float4 vPosition : POSITION,
+    out float2 vTexCoord : TEXCOORD0,
+    out float4 vColor    : COLOR0)
+{
+    vPosition = float4(aPosition.x, aPosition.y, 0.0, 1.0);
+    vTexCoord = aTexCoord;
+    vColor    = aColor;
+}

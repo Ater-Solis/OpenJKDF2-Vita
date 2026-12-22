@@ -1,0 +1,7 @@
+// PS Vita sceGxm fragment shader: untextured solid/translucent geometry (sabers, tints, lines).
+float4 main(
+    float2 vTexCoord : TEXCOORD0,
+    float4 vColor    : COLOR0) : COLOR
+{
+    return vColor;
+}

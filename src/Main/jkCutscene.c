@@ -121,7 +121,7 @@ void smack_audio_callback(const uint8_t* data, size_t len)
 // Added
 void jkCutscene_CleanReset()
 {
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     for (int32_t i = 0; i < AUDIO_QUEUE_DEPTH; i++) {
         if (jkCutscene_audio_queue[i]) {
             free((void*)jkCutscene_audio_queue[i]);
@@ -285,7 +285,7 @@ int jkCutscene_sub_421310(char* fpath)
     }
     _strncpy(tmp, fpath, sizeof(tmp));
 
-#if defined(LINUX) || defined(TARGET_DREAMCAST)
+#if defined(LINUX) || defined(TARGET_DREAMCAST) || defined(TARGET_VITA)
     for (int i = 0; i < len; i++)
     {
         if (tmp[i] == '\\') {
@@ -294,12 +294,12 @@ int jkCutscene_sub_421310(char* fpath)
     }
 #endif
     
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if (!openjkdf2_bIsKVM)
         return _jkCutscene_sub_421310(tmp);
 #endif
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     sithSoundMixer_StopSong();
     stdMci_Stop();
 
@@ -327,6 +327,16 @@ int jkCutscene_sub_421310(char* fpath)
 
 #ifdef TARGET_RETRO_HOMEBREW
     pHS->suggestHeap(HEAP_FAST);
+#endif
+
+#ifdef TARGET_VITA
+    {
+        extern int vitaVideo_TryPlayMp4(const char* srcPath);
+        if (vitaVideo_TryPlayMp4(tmp)) {
+            jkCutscene_isRendering = 0;
+            return 1;
+        }
+    }
 #endif
 
     jkCutscene_pSmush = smush_from_fpath(tmp);
@@ -506,18 +516,18 @@ int jkCutscene_sub_421410()
 {
     stdPlatform_Printf("OpenJKDF2: %s\n", __func__);
     
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( !jkCutscene_isRendering )
         return 0;
 #endif
     Window_RemoveMsgHandler(jkCutscene_Handler);
 
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if (!openjkdf2_bIsKVM)
         smack_sub_426940();
 #endif
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     for (int32_t i = 0; i < AUDIO_QUEUE_DEPTH; i++) {
         if (jkCutscene_audio_queue[i]) {
             free((void*)jkCutscene_audio_queue[i]);
@@ -581,7 +591,7 @@ int jkCutscene_smack_related_loops()
         return 1;
     if ( !jkCutscene_55AA54 && g_app_suspended )
     {
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
         if (!openjkdf2_bIsKVM)
             smack_finished = smack_process();
         else
@@ -600,7 +610,7 @@ int jkCutscene_smack_related_loops()
             if ( jkCutscene_isRendering )
             {
                 Window_RemoveMsgHandler(jkCutscene_Handler);
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
                 if (!openjkdf2_bIsKVM)
                     smack_sub_426940();
 #endif
@@ -677,7 +687,7 @@ int jkCutscene_smack_related_loops()
             return smack_finished;
         }
     }
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     else
     {
         stdDisplay_DDrawGdiSurfaceFlip();
@@ -701,7 +711,7 @@ int jkCutscene_PauseShow(int unk)
         stdDisplay_VBufferFill(&Video_otherBuf, 0, &jkCutscene_rect2);
     }
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     stdDisplay_VBufferLock(Video_pMenuBuffer);
     stdDisplay_VBufferCopy(Video_pMenuBuffer, jkCutscene_frameBuf, 0, 50, NULL, 0);
     stdDisplay_VBufferFill(Video_pMenuBuffer, 0, &jkCutscene_rect1);
@@ -712,7 +722,7 @@ int jkCutscene_PauseShow(int unk)
 #endif
 
     result = Main_bWindowGUI;
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( Main_bWindowGUI )
         result = stdDisplay_DDrawGdiSurfaceFlip();
 #endif
@@ -726,7 +736,7 @@ int jkCutscene_Handler(HWND a1, UINT a2, WPARAM a3, LPARAM a4, LRESULT *a5)
     switch ( a2 )
     {
         case WM_CLOSE:
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
             if (!openjkdf2_bIsKVM)
                 smack_sub_426940();
 #endif
@@ -761,12 +771,12 @@ int jkCutscene_Handler(HWND a1, UINT a2, WPARAM a3, LPARAM a4, LRESULT *a5)
             else if ( a3 == VK_SPACE )
             {
                 jkCutscene_55AA54 = !jkCutscene_55AA54;
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
                 if (!openjkdf2_bIsKVM)
                     smack_off(jkCutscene_55AA54);
 #endif
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
                 if (jkCutscene_55AA54)
                 {
                     if (jkCutscene_audio[0])
@@ -791,7 +801,7 @@ int jkCutscene_Handler(HWND a1, UINT a2, WPARAM a3, LPARAM a4, LRESULT *a5)
     return 0;
 }
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
 void jkCutscene_smacker_process_audio()
 {
     uint32_t frame = 0;

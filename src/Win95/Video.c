@@ -521,7 +521,7 @@ int Video_camera_related()
     y = 0;
     v10 = 0;
     stdDisplay_VBufferFill(Video_pMenuBuffer, Video_fillColor, 0);
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     stdDisplay_DDrawGdiSurfaceFlip();
     stdDisplay_ddraw_surface_flip2();
     stdDisplay_VBufferFill(Video_pMenuBuffer, Video_fillColor, 0);

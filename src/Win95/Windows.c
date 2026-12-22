@@ -80,7 +80,7 @@ void Windows_Shutdown()
 
 int Windows_InitWindow()
 {
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     return 1;
 #endif
     HDC v2; // esi
@@ -101,13 +101,13 @@ void Windows_InitGdi(int windowed)
 {
     Windows_bInittedGdi = 1;
 
-#ifndef SDL2_RENDER
+#if !defined(SDL2_RENDER) && !defined(TARGET_VITA)
     jk_SetFocus(stdGdi_GetHwnd());
     jk_SetActiveWindow(stdGdi_GetHwnd());
 #endif
 
     Windows_bWindowed = windowed;
-#ifndef SDL2_RENDER
+#if !defined(SDL2_RENDER) && !defined(TARGET_VITA)
     if ( windowed )
         stdControl_ShowMouseCursor(0);
     else

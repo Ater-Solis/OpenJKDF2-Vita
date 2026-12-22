@@ -146,7 +146,7 @@ int sithWorld_Load(SithWorld *pWorld, char *pFilename)
 
     stdPlatform_Printf("OpenJKDF2: %s -> %s\n", __func__, pFilename); // Added
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     std3D_PurgeEntireTextureCache();
 #endif
 
@@ -170,6 +170,7 @@ int sithWorld_Load(SithWorld *pWorld, char *pFilename)
         sithWorld_some_integer_4 = 0;
         if ( !stdConffile_Open(v8) )
         {
+            stdPlatform_Printf("sithWorld_Load: stdConffile_Open('%s') FAILED!\n", v8);
             goto failed_open;
         }
 
@@ -200,6 +201,7 @@ LABEL_11:
                     if ( !sithWorld_aSectionParsers[v3].funcptr(pWorld, 0) ) {
                         // Added
                         _sprintf(tmp, "%f seconds to parse section %s -- FAILED!\n", (flex32_t)v6 * 0.001, section);
+                        stdPlatform_Printf("sithWorld_Load: %s", tmp);
                         sithConsole_PrintString(tmp);
 #ifdef TARGET_RETRO_HOMEBREW
                         stdPlatform_PrintHeapStats();

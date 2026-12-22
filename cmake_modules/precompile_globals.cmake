@@ -7,8 +7,20 @@ set(GLOBALS_C_COG ${PROJECT_SOURCE_DIR}/src/globals.c.cog)
 make_directory(${CMAKE_CURRENT_BINARY_DIR}/generated)
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
 
-if(NOT PLAT_MSVC)
-    set(PYTHON_EXE "${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv/bin/python3")
+if(PLAT_VITA)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    set(COG_CMD "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/mini_cog.py")
+    set(COGAPP_DEPENDS "${PROJECT_SOURCE_DIR}/scripts/mini_cog.py")
+elseif(NOT PLAT_MSVC)
+    if(CMAKE_HOST_WIN32)
+        set(PYTHON_EXE "${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv/bin/python3.exe")
+        if(NOT EXISTS "${PYTHON_EXE}" AND EXISTS "${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv/Scripts/python.exe")
+            set(PYTHON_EXE "${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv/Scripts/python.exe")
+        endif()
+    else()
+        set(PYTHON_EXE "${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv/bin/python3")
+    endif()
+    set(COG_CMD "${PYTHON_EXE}" -m cogapp)
     # We invoke cog via `python3 -m cogapp`, never the `cog` console-script (which
     # newer cogapp/Python combos don't reliably install). Use an explicit stamp file
     # as the install command's output so it always exists after a successful install;
@@ -21,6 +33,7 @@ else()
     # Print the Python executable path
     message(STATUS "Python executable: ${Python3_EXECUTABLE}")
     set(PYTHON_EXE "${Python3_EXECUTABLE}")
+    set(COG_CMD "${PYTHON_EXE}" -m cogapp)
     set(COGAPP_DEPENDS "${Python3_EXECUTABLE}")
 endif()
 
@@ -29,11 +42,11 @@ list(JOIN EMBEDDED_RESOURCES "+" EMBEDDED_RESOURCES_SEPARATED)
 # All of our pre-build steps
 add_custom_command(
     OUTPUT ${GLOBALS_C}
-    COMMAND ${PYTHON_EXE} -m cogapp -d -D symbols_fpath="${SYMBOLS_FILE}" -D project_root="${PROJECT_SOURCE_DIR}" -D embedded_resources="${EMBEDDED_RESOURCES_SEPARATED}" -o ${GLOBALS_C} ${GLOBALS_C_COG}
-    DEPENDS ${SYMBOLS_FILE} ${GLOBALS_C_COG} ${GLOBALS_H} ${EMBEDDED_RESOURCES} ${PYTHON_EXE} ${COGAPP_DEPENDS}
+    COMMAND ${COG_CMD} -d -D symbols_fpath="${SYMBOLS_FILE}" -D project_root="${PROJECT_SOURCE_DIR}" -D embedded_resources="${EMBEDDED_RESOURCES_SEPARATED}" -o ${GLOBALS_C} ${GLOBALS_C_COG}
+    DEPENDS ${SYMBOLS_FILE} ${GLOBALS_C_COG} ${GLOBALS_H} ${EMBEDDED_RESOURCES} ${COGAPP_DEPENDS}
 )
 
-if(NOT PLAT_MSVC)
+if(NOT PLAT_MSVC AND NOT PLAT_VITA)
     add_custom_command(
         OUTPUT ${PYTHON_EXE}
         COMMAND python3 -m venv ${CMAKE_CURRENT_BINARY_DIR}/cogapp_venv
@@ -48,8 +61,8 @@ endif()
 
 add_custom_command(
     OUTPUT ${GLOBALS_H}
-    COMMAND ${PYTHON_EXE} -m cogapp -d -D symbols_fpath="${SYMBOLS_FILE}" -D project_root="${PROJECT_SOURCE_DIR}" -D embedded_resources="${EMBEDDED_RESOURCES_SEPARATED}" -o ${GLOBALS_H} ${GLOBALS_H_COG}
-    DEPENDS ${SYMBOLS_FILE} ${GLOBALS_H_COG} ${PYTHON_EXE} ${COGAPP_DEPENDS} ${EMBEDDED_RESOURCES}
+    COMMAND ${COG_CMD} -d -D symbols_fpath="${SYMBOLS_FILE}" -D project_root="${PROJECT_SOURCE_DIR}" -D embedded_resources="${EMBEDDED_RESOURCES_SEPARATED}" -o ${GLOBALS_H} ${GLOBALS_H_COG}
+    DEPENDS ${SYMBOLS_FILE} ${GLOBALS_H_COG} ${COGAPP_DEPENDS} ${EMBEDDED_RESOURCES}
 )
 
 # Gather the cog generation into one target. Many sith_engine translation units

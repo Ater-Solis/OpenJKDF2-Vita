@@ -158,7 +158,7 @@ int jkGame_Update()
     jkGame_Update_Start = stdPlatform_GetTimeMsec();
 
     // HACK HACK HACK: Adjust nearPlane depending on if we're using the scope/camera views
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     if (sithCamera_g_aCameras[0].rdCamera.pClipFrustum) {
         sithCamera_g_aCameras[0].rdCamera.pClipFrustum->nearPlane = SITHCAMERA_ZNEAR_FIRSTPERSON;
 
@@ -174,12 +174,12 @@ int jkGame_Update()
     
 #endif
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     // HACK
     Video_modeStruct.b3DAccel = 1;
 #endif
 
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( Video_modeStruct.Video_8606C0 || Video_modeStruct.geoMode <= 2 )
 #endif
 #if !defined(TARGET_TWL)
@@ -194,12 +194,12 @@ int jkGame_Update()
     jkGame_Update_ClearScreen = stdPlatform_GetTimeMsec();
 
     stdPalEffects_UpdatePalette(stdDisplay_GetPalette());
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( Video_modeStruct.b3DAccel )
 #endif
         rdSetColorEffects(&stdPalEffects_state.effect);
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     _memcpy(stdDisplay_masterPalette, sithWorld_g_pCurrentWorld->colormaps->colors, 0x300);
 #endif
     rdAdvanceFrame();
@@ -277,13 +277,13 @@ int jkGame_Update()
 #endif
     }
 #endif
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( Video_modeStruct.b3DAccel )
 #endif
     {
         sithDrawScene();
     }
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     else
     {
         stdDisplay_VBufferLock(Video_pMenuBuffer);
@@ -416,7 +416,7 @@ int jkGame_Update()
 
     jkDev_BlitLogToScreen();
     jkHudInv_Draw();
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( Video_modeStruct.b3DAccel )
         std3D_DrawOverlay();
 #endif
@@ -442,7 +442,7 @@ int jkGame_Update()
     // one software image; std3D_DrawMenu then presents just that buffer and skips its menu-overlay quad.
     Video_swCompositeOverlaysIntoWorld();
 #endif
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     std3D_DrawMenu();
 #ifdef STD3D_SUPPORTS_CAPTURE
     Window_RenderProbeGameplayFrame(); // Added: capture render probe frame
@@ -618,7 +618,7 @@ void jkGame_Gamma()
         Video_modeStruct.Video_8606A4 = 0;
     }
     stdDisplay_GammaCorrect3(v0);
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     stdPalEffects_RefreshPalette();
     if ( Video_modeStruct.b3DAccel )
     {

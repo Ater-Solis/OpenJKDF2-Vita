@@ -209,13 +209,13 @@ typedef enum
 #define JK_NUM_JOYSTICKS        (2)
 #define JK_NUM_MOUSE_AXES       (3)
 #define JK_NUM_AXES             ((JK_JOYSTICK_AXIS_STRIDE * JK_NUM_JOYSTICKS) + JK_NUM_MOUSE_AXES)
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
 #define JK_NUM_WHEEL_BUTTONS (2)
 #else
 #define JK_NUM_WHEEL_BUTTONS (0)
 #endif
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
 #define JK_NUM_MOUSE_BUTTONS     (4)
 #define JK_NUM_EXT_MOUSE_BUTTONS (1)
 #define JK_NUM_JOY_BUTTONS       (8)
@@ -238,7 +238,7 @@ typedef enum
      (JK_JOYSTICK_EXT_BUTTON_STRIDE * JK_NUM_JOYSTICKS) + \
      JK_NUM_WHEEL_BUTTONS)
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     #define JK_TOTAL_NUM_KEYS (120+JK_NUM_EXTENDED_KEYS)
 #else
     #define JK_TOTAL_NUM_KEYS (148)

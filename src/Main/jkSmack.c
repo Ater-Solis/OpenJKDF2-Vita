@@ -67,6 +67,19 @@ int jkSmack_SmackPlay(const char *fname)
     free(r);
 #endif
 
+#ifdef TARGET_VITA
+    {
+        extern int vitaVideo_FindMp4(const char* srcPath, char* outPath, size_t outSize);
+        if (vitaVideo_FindMp4(std_g_genBuffer, jkMain_aLevelJklFname, 128)) {
+            if ( jkGuiRend_menuNestDepth )
+                jkGuiRend_bStateChangePending = 1;
+            jkSmack_stopTick = 1;
+            jkSmack_nextGuiState = JK_GAMEMODE_VIDEO;
+            return 1;
+        }
+    }
+#endif
+
     if ( !util_FileExists(std_g_genBuffer) )
     {
         if ( jkGuiRend_menuNestDepth )

@@ -368,7 +368,7 @@ int Main_Startup(const char *cmdline)
     Video_modeStruct.modeIdx = 0;
     Video_modeStruct.descIdx = 0;
     Video_modeStruct.Video_8605C8 = 0;
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     Video_modeStruct.b3DAccel = 1;
     Video_modeStruct.viewSizeIdx = 9;
 #else
@@ -447,6 +447,14 @@ int Main_Startup(const char *cmdline)
 #ifdef OPENJKDF2_ENABLE_CAPTURE
     if (!stdCapture_IsActive()) // Capture uses only its staged CWD.
 #endif
+#ifdef TARGET_VITA
+extern void vita_early_log(const char* msg);
+#define VITA_TRACE(m) vita_early_log(m)
+#else
+#define VITA_TRACE(m) ((void)0)
+#endif
+
+    VITA_TRACE("Main_Startup: InstallHelper_SetCwd\n");
     InstallHelper_SetCwd();
 
     wuRegistry_Startup(HKEY_LOCAL_MACHINE, "Software\\LucasArts Entertainment Company\\JediKnight\\v1.0", (BYTE*)"0.1");
@@ -479,14 +487,17 @@ int Main_Startup(const char *cmdline)
         return 1;
     }
 
+    VITA_TRACE("Main_Startup: jkGob/jkRes/Windows\n");
     jkGob_Startup();
     jkRes_Startup(pHS);
     Windows_Startup();
     jkStrings_Startup();
     sithCvar_Startup(); // Added
 
+    VITA_TRACE("Main_Startup: Windows_InitWindow\n");
     if (Windows_InitWindow())
     {
+        VITA_TRACE("Main_Startup: rd/jkGui\n");
         rdStartup(&hs);
         jkGuiRend_Startup(); // B15E8
         jkGui_Startup(); // 15C6D1
@@ -529,6 +540,7 @@ int Main_Startup(const char *cmdline)
 #ifndef LINUX_TMP
         smack_Startup(); // TODO
 #endif
+        VITA_TRACE("Main_Startup: sithMain\n");
         sithMain_Startup(&hs); // ~TODO
         jkAI_Startup();
         jkCog_Startup();
@@ -544,7 +556,9 @@ int Main_Startup(const char *cmdline)
         jkCredits_Startup("ui\\credits.uni");
         jkSmack_Startup();
 
+        VITA_TRACE("Main_Startup: std3D_Startup\n");
         std3D_Startup(); // Added
+        VITA_TRACE("Main_Startup: jkRes_LoadCD\n");
 #ifdef QUAKE_CONSOLE
         jkQuakeConsole_Startup(); // Added
 #endif
@@ -560,6 +574,7 @@ int Main_Startup(const char *cmdline)
                 }
             }
 #endif
+            VITA_TRACE("Main_Startup: jkSmack_SmackPlay\n");
             if (!Main_bMotsCompat) {
                 jkSmack_SmackPlay("01-02a.smk");
             }
@@ -567,9 +582,11 @@ int Main_Startup(const char *cmdline)
                 jkSmack_SmackPlay("jkmintro.san");
             }
 
+            VITA_TRACE("Main_Startup: done OK\n");
             Window_SetDrawHandlers(stdDisplay_DrawAndFlipGdi, stdDisplay_SetCooperativeLevel);
             return 1;
         }
+        VITA_TRACE("Main_Startup: jkRes_LoadCD FAILED\n");
         return 0;
     }
 

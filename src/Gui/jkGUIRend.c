@@ -773,7 +773,7 @@ void jkGuiRend_Paint(jkGuiMenu *menu)
         clickable = &menu->paElements[++clickableIdx];
     }
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     menu->focusedElement = lastFocused;
     menu->lastMouseDownClickable = lastDown;
 #endif
@@ -814,7 +814,7 @@ int32_t jkGuiRend_DisplayAndReturnClicked(jkGuiMenu *menu)
 #endif
 
     jkGuiRend_SetCursorVisible(1);
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
     uint32_t stuckSinceMs = 0; // Added: see the watchdog below
 #endif
     while ( !menu->lastClicked )
@@ -832,7 +832,7 @@ int32_t jkGuiRend_DisplayAndReturnClicked(jkGuiMenu *menu)
         { 
             // Added: this makes the menu that appears when pressing ESC in jkGUISingleTally flicker,
             //        I think due to how we handle window message emulation.
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
             menu->lastClicked = -1;
 #else
             // Added: leaving the unwind out entirely deadlocks.
@@ -856,7 +856,7 @@ int32_t jkGuiRend_DisplayAndReturnClicked(jkGuiMenu *menu)
         }
         else
         {
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
             stuckSinceMs = 0; // Added:
 #endif
             jkGuiRend_bStateChangePending = 0;
@@ -1524,7 +1524,7 @@ LABEL_12:
     jkGuiElement* element = &menu->paElements[idxOther];
     if ( element && jkGuiRend_sub_5103E0(element) )
     {
-//#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+//#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
         menu->focusedElement = element;
 //#endif
         if ( focusedElement )
@@ -1577,7 +1577,7 @@ void jkGuiRend_RenderIdk2_alt(jkGuiMenu *menu)
     jkGuiElement* element = &menu->paElements[idxOther];
     if ( element && jkGuiRend_sub_5103E0(element) )
     {
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
         menu->focusedElement = element;
 #endif
         if ( focusedElement )
@@ -2381,7 +2381,7 @@ LABEL_47:
             break;
 
         case WM_CHAR:
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
             if ( (jkGuiRend_lastKeyScancode != 0xFF0000) & (uint8_t)lParam )
 #endif
                 jkGuiRend_InvokeEvent(jkGuiRend_activeMenu->focusedElement, jkGuiRend_activeMenu, JKGUI_EVENT_CHAR, wParam);
@@ -3382,7 +3382,7 @@ void jkGuiRend_FocusElementDir(jkGuiMenu *pMenu, int32_t dir)
     }
     if ((element->type == ELEMENT_LISTBOX || element->type == ELEMENT_TEXTBOX) && jkGuiRend_sub_5103E0(element))
     {
-//#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+//#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
         pMenu->focusedElement = element;
         pMenu->lastMouseOverClickable = element;
 //#endif

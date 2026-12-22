@@ -493,6 +493,9 @@ smk smk_open_file(const char* filename, const uint8_t mode)
 		perror ("\tError reported was");
 		goto error;
 	}
+#ifdef TARGET_VITA
+	setvbuf(fp, NULL, _IOFBF, 64 * 1024);
+#endif
 
 	/* kick processing to smk_open_filepointer */
 	return smk_open_filepointer(fp,mode);

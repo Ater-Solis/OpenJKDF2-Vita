@@ -216,7 +216,7 @@ void rdCache_Flush()
         return;
     }
 #endif
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( rdroid_curAcceleration <= 0 )
     {
         if ( rdroid_curOcclusionMethod )
@@ -446,7 +446,7 @@ int rdCache_SendFaceListToHardware()
             flags_idk_ |= 0x10000;
         }
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
         d3d_maxVertices = STD3D_MAX_VERTICES;
 #endif
         if ( active_6c->numVertices + rdCache_totalVerts >= d3d_maxVertices )
@@ -1748,7 +1748,7 @@ int rdCache_AddProcFace(int a1, unsigned int num_vertices, char flags)
     procFace->y_max = (int32_t)stdMath_Ceil(y_max);
     procFace->z_min = z_min;
     procFace->z_max = z_max;
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
     if ( procFace->x_min >= (unsigned int)procFace->x_max )
         return 0;
     if ( procFace->y_min >= (unsigned int)procFace->y_max )

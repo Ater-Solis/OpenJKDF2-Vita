@@ -100,7 +100,7 @@ int casepath(char const *path, char *r)
 FILE *fcaseopen(char const *path, char const *mode)
 {
     FILE *f = fopen(path, mode);
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(TARGET_VITA)
     if (!f)
     {
         char *r = malloc(strlen(path) + 16);

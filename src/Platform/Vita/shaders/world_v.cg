@@ -1,0 +1,22 @@
+// PS Vita sceGxm vertex shader for OpenJKDF2 world geometry.
+// Inputs are pre-projected screen-space D3DVERTEX values from rdCache:
+//   pos.xy = screen-space coordinates in pixels (scaled to 960x544)
+//   pos.z  = depth in [0, 1]
+//   pos.w  = w (= 1 / (nx * 32.0)), used to reconstruct perspective-correct clip coords
+void main(
+    float4 aPosition : POSITION,
+    float2 aTexCoord : TEXCOORD0,
+    float4 aColor    : COLOR0,
+    uniform float4 uScreenScaleOffset, // (2/W, -2/H, -1, 1)
+    out float4 vPosition : POSITION,
+    out float2 vTexCoord : TEXCOORD0,
+    out float4 vColor    : COLOR0)
+{
+    float ndcX = aPosition.x * uScreenScaleOffset.x + uScreenScaleOffset.z;
+    float ndcY = aPosition.y * uScreenScaleOffset.y + uScreenScaleOffset.w;
+    float w    = aPosition.w;
+
+    vPosition = float4(ndcX * w, ndcY * w, aPosition.z * w, w);
+    vTexCoord = aTexCoord;
+    vColor    = aColor;
+}

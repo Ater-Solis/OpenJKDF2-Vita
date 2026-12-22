@@ -352,6 +352,32 @@ extern "C"
 KOS_INIT_FLAGS(INIT_DEFAULT | INIT_CONTROLLER);
 #endif // TARGET_DREAMCAST
 
+#ifdef TARGET_VITA
+#include <psp2/kernel/processmgr.h>
+#include <psp2/power.h>
+#include <psp2/io/stat.h>
+#include <psp2/io/fcntl.h>
+#include <unistd.h>
+#include <string.h>
+// Safe Vita heap (128 MiB) and main thread stack (512 KiB; Vita kernel caps main stack <= 1 MiB).
+unsigned int _newlib_heap_size_user = 128 * 1024 * 1024;
+unsigned int sceUserMainThreadStackSize = 512 * 1024;
+
+void vita_early_log(const char* msg)
+{
+#ifdef VITA_MOTS_BUILD
+    const char* path = "ux0:data/openjkmots/vita_debug.log";
+#else
+    const char* path = "ux0:data/openjkdf2/vita_debug.log";
+#endif
+    SceUID fd = sceIoOpen(path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_APPEND, 0777);
+    if (fd >= 0) {
+        sceIoWrite(fd, msg, strlen(msg));
+        sceIoClose(fd);
+    }
+}
+#endif // TARGET_VITA
+
 int main(int argc, char** argv)
 {
 #ifndef OPENJKDF2_ENABLE_CAPTURE
@@ -639,6 +665,37 @@ int main(int argc, char** argv)
     openjkdf2_bIsLowMemoryPlatform = 1;
     openjkdf2_bIsExtraLowMemoryPlatform = 0;
 #endif // TARGET_DREAMCAST
+#ifdef TARGET_VITA
+    // Target Vita stock clocks (333 MHz ARM / 111 MHz GPU / 111 MHz Bus / 111 MHz Xbar)
+    scePowerSetArmClockFrequency(333);
+    scePowerSetBusClockFrequency(111);
+    scePowerSetGpuClockFrequency(111);
+    scePowerSetGpuXbarClockFrequency(111);
+
+    sceIoMkdir("ux0:data", 0777);
+#ifdef VITA_MOTS_BUILD
+    sceIoMkdir("ux0:data/openjkmots", 0777);
+    sceIoRemove("ux0:data/openjkmots/vita_debug.log");
+    vita_early_log("OpenJKDF2-Vita (MotS) main() entered\n");
+    chdir("ux0:data/openjkmots");
+    static char* vitaMotsArgv[] = { "openjkmots", "-motsCompat", NULL };
+    argc = 2;
+    argv = vitaMotsArgv;
+#else
+    sceIoMkdir("ux0:data/openjkdf2", 0777);
+    sceIoRemove("ux0:data/openjkdf2/vita_debug.log");
+    vita_early_log("OpenJKDF2-Vita (DF2) main() entered\n");
+    chdir("ux0:data/openjkdf2");
+#ifdef VITA_AUTOBOOT_MAP
+    static char* vitaAutobootArgv[] = { "openjkdf2", "-autostart", "-sp", "-episode", "JK1", "-map", VITA_AUTOBOOT_MAP, NULL };
+    argc = 7;
+    argv = vitaAutobootArgv;
+#endif
+#endif
+
+    openjkdf2_bIsLowMemoryPlatform = 0;
+    openjkdf2_bIsExtraLowMemoryPlatform = 0;
+#endif // TARGET_VITA
 #ifdef WIN64_STANDALONE
 #ifdef OPENJKDF2_ENABLE_CAPTURE
     int skipConsoleWindow = stdCapture_PreserveConsoleStreams(argc, argv);
@@ -687,7 +744,7 @@ int main(int argc, char** argv)
     }
 #endif // WIN64_STANDALONE
 
-#if !defined(ARCH_WASM) && !defined(TARGET_ANDROID) && !defined(TARGET_TWL)
+#if !defined(ARCH_WASM) && !defined(TARGET_ANDROID) && !defined(TARGET_TWL) && !defined(TARGET_VITA)
     openjkdf2_pExecutablePath = argv[0];
 #endif // !ARCH_WASM
 
@@ -767,6 +824,9 @@ int main(int argc, char** argv)
     while (1)
     {
         OpenJKDF2_Globals_Reset();
+#ifdef TARGET_VITA
+        vita_early_log("Calling Window_Main_Linux\n");
+#endif
 
         // Set the mod path
         if (openjkdf2_restartMode == OPENJKDF2_RESTART_PATH) {
@@ -775,6 +835,7 @@ int main(int argc, char** argv)
 
         openjkdf2_restartMode = OPENJKDF2_RESTART_NONE;
         memset(openjkdf2_aRestartPath, 0, sizeof(openjkdf2_aRestartPath));
+
 #ifdef OPENJKDF2_ENABLE_CAPTURE
         windowResult = Window_Main_Linux(argc, argv);
         if (stdCapture_IsRequested() || windowResult == 6) return 6;
@@ -842,6 +903,11 @@ int main(int argc, char** argv)
             break;
         }
     }
+#endif
+
+#ifdef TARGET_VITA
+    sceKernelExitProcess(0);
+    return 0;
 #endif
 
 #ifdef OPENJKDF2_ENABLE_CAPTURE

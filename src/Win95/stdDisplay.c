@@ -116,7 +116,7 @@ void stdDisplay_VBufferClearDirty(tVBuffer* pVBuf)
 #endif
 }
 
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
 
 void* stdDisplay_VBufferGetPixels(const tVBuffer* pVBuf)
 {

@@ -99,10 +99,19 @@ static nlohmann::json stdJSON_OpenAndReadFile(const char* pFpath)
     }
 
     std::ifstream i(json_path);
-    i >> json_file;
+    if (!i.is_open()) {
+        return json_file;
+    }
+
+    nlohmann::json parsed = nlohmann::json::parse(i, nullptr, false);
     i.close();
 
-    return json_file;
+    if (parsed.is_discarded() || !parsed.is_object()) {
+        stdPlatform_Printf("WARN: Corrupt or empty JSON file `%s`, using defaults.\n", pFpath);
+        return json_file;
+    }
+
+    return parsed;
 }
 
 #if 0

@@ -440,6 +440,12 @@ typedef stdSoundDreamcastBuffer stdSound_buffer_t;
 typedef stdSoundDreamcastBuffer stdSound_3dBuffer_t;
 #endif
 
+#ifdef STDSOUND_VITA
+typedef struct stdSoundVitaBuffer stdSoundVitaBuffer;
+typedef stdSoundVitaBuffer stdSound_buffer_t;
+typedef stdSoundVitaBuffer stdSound_3dBuffer_t;
+#endif
+
 #endif // STDSOUND_OPENAL
 
 typedef rdModel3* (*model3Loader_t)(const char *, int);

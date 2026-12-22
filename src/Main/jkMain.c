@@ -118,7 +118,7 @@ void jkMain_Shutdown()
 }
 
 // TODO merge SDL2 in
-#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(SDL2_RENDER) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
 int jkMain_SetVideoMode()
 {
     signed int result; // eax
@@ -272,7 +272,7 @@ void jkMain_GuiAdvance()
                 jkGame_dword_552B5C += stdPlatform_GetTimeMsec() - v1;
                 v3 = stdPlatform_GetTimeMsec();
                 if ( g_app_suspended && jkSmack_currentGuiState != 6 ) {
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
                     if (jkMain_lastTickMs == v1)
 #endif
                     jkGame_Update();
@@ -1271,6 +1271,14 @@ int jkMain_cd_swap_reverify(jkEpisodeEntry *ent)
     }
 
     _sprintf(v9, "video%c%s", 92, ent->fileName);
+#ifdef TARGET_VITA
+    {
+        extern int vitaVideo_FindMp4(const char* srcPath, char* outPath, size_t outSize);
+        if (vitaVideo_FindMp4(v9, jkMain_aLevelJklFname, 128)) {
+            goto vita_mp4_ready;
+        }
+    }
+#endif
     if ( !util_FileExists(v9) ) {
         // Added: check file first before asking for CDs
         v4 = jkRes_LoadCD(ent->cdNum);
@@ -1284,6 +1292,9 @@ int jkMain_cd_swap_reverify(jkEpisodeEntry *ent)
         }
     }
     jkRes_FileExists(v9, jkMain_aLevelJklFname, 128);
+#ifdef TARGET_VITA
+vita_mp4_ready:
+#endif
     switch ( jkSmack_currentGuiState )
     {
         case 3:
@@ -1639,12 +1650,21 @@ void jkMain_StartupCutscene(char *pCutsceneStr)
     jkPlayer_WriteConfSwap(playerThings + playerThingIdx, 1, pCutsceneStr);
     _sprintf(local_80,"video%c%s", '\\', pCutsceneStr);
 
+#ifdef TARGET_VITA
+    {
+        extern int vitaVideo_FindMp4(const char* srcPath, char* outPath, size_t outSize);
+        if (vitaVideo_FindMp4(local_80, jkMain_motsIdk, 0x80)) {
+            return;
+        }
+    }
+#endif
+
     if (util_FileExists(local_80)) {
         jkRes_FileExists(local_80, jkMain_motsIdk, 0x80);
     }
 }
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
 void jkMain_FixRes()
 {
     if (!jkGame_isDDraw)

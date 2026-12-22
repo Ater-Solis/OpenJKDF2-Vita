@@ -153,7 +153,80 @@ flex_d_t stdMci_GetTrackLength(int track)
 }
 
 #else // LINUX
-#if defined(STDSOUND_DREAMCAST)
+#if defined(STDSOUND_VITA)
+
+extern int  vitaMusic_PlayFile(const char* path);
+extern void vitaMusic_Stop(void);
+extern void vitaMusic_SetVolume(float vol);
+extern int  vitaMusic_IsPlaying(void);
+
+int stdMci_Startup()
+{
+#ifdef OPENJKDF2_ENABLE_CAPTURE
+    if (stdCapture_IsActive()) return 1;
+#endif
+    stdMci_bInitted = 1;
+    stdMci_bIsGOG = 1;
+    return 1;
+}
+
+void stdMci_Shutdown()
+{
+    vitaMusic_Stop();
+    stdMci_bInitted = 0;
+}
+
+static int stdMci_VitaTryTrack(int track)
+{
+    char tmp[256];
+    const char* prefixes[] = { "MUSIC/Track", "music/Track", "music/track", "MUSIC/track" };
+    for (int i = 0; i < 4; i++) {
+        snprintf(tmp, sizeof(tmp), "%s%d.ogg", prefixes[i], track);
+        if (vitaMusic_PlayFile(tmp)) return 1;
+        if (track < 10) {
+            snprintf(tmp, sizeof(tmp), "%s%02d.ogg", prefixes[i], track);
+            if (vitaMusic_PlayFile(tmp)) return 1;
+        }
+    }
+    return 0;
+}
+
+int stdMci_Play(uint8_t trackFrom, uint8_t trackTo)
+{
+    (void)trackTo;
+    if (!stdMci_bInitted)
+        return 0;
+    if (stdMci_VitaTryTrack(trackFrom))
+        return 1;
+    if (trackFrom <= 12 && !Main_bMotsCompat) {
+        if (stdMci_VitaTryTrack(trackFrom + 10)) return 1;
+        if (stdMci_VitaTryTrack(trackFrom + 20)) return 1;
+    }
+    return 0;
+}
+
+void stdMci_SetVolume(flex_t vol)
+{
+    vitaMusic_SetVolume((float)vol);
+}
+
+void stdMci_Stop()
+{
+    vitaMusic_Stop();
+}
+
+int stdMci_CheckStatus()
+{
+    return vitaMusic_IsPlaying();
+}
+
+flex_d_t stdMci_GetTrackLength(int track)
+{
+    (void)track;
+    return 0.0;
+}
+
+#elif defined(STDSOUND_DREAMCAST)
 #ifdef STDMCI_DC_CDDA
 
 // Dreamcast (retired CDDA path, kept for reference behind STDMCI_DC_CDDA):

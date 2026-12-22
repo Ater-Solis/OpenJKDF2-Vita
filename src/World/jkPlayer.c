@@ -1042,7 +1042,7 @@ void jkPlayer_DrawPov()
         jkSaber_rotateVec.z = angleSin * jkPlayer_waggleVec.z * velNorm;
         rdMatrix_BuildRotate34(&jkSaber_rotateMat, &jkSaber_rotateVec);
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
         // Force weapon to draw in front of scene
         std3D_ClearZBuffer();
         rdSetZBufferMethod(RD_ZBUFFER_READ_WRITE);
@@ -1099,7 +1099,7 @@ void jkPlayer_DrawPov()
         rdMatrix_PreMultiply34(&orient, &jkSaber_rotateMat);
 
         // Moved: see below.
-#if !(defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW))
+#if !(defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA))
         // Render saber if applicable
         if (playerThings[playerThingIdx].actorThing->jkFlags & JKFLAG_SABERON)
         {
@@ -1133,7 +1133,7 @@ void jkPlayer_DrawPov()
 
         // Added: we want the polyline to render in draw order so the spheres don't clip, 
         // but we want the POV model to be aware of the depths still.
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
         if (playerThings[playerThingIdx].actorThing->jkFlags & JKFLAG_SABERON)
         {
             rdSetZBufferMethod(RD_ZBUFFER_READ_NOWRITE);

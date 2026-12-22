@@ -1348,6 +1348,20 @@ void InstallHelper_SetCwd()
 }
 
 #else
+#ifdef TARGET_VITA
+int InstallHelper_GetLocalDataDir(char* pOut, size_t pOut_sz, int bChdir)
+{
+    const char* dir = Main_bMotsCompat ? "ux0:data/openjkmots" : "ux0:data/openjkdf2";
+    if (pOut && pOut_sz > 0) {
+        strncpy(pOut, dir, pOut_sz - 1);
+        pOut[pOut_sz - 1] = '\0';
+    }
+    if (bChdir) {
+        chdir(dir);
+    }
+    return 1;
+}
+#endif
 void InstallHelper_SetCwd()
 {
 #if defined(TARGET_DREAMCAST)
@@ -1361,6 +1375,13 @@ void InstallHelper_SetCwd()
     tmp[sizeof(tmp) - 1] = 0;
     dcStorage_UseWritableCwd(tmp);
 
+#elif defined(TARGET_VITA)
+    if (!Main_bMotsCompat) {
+        chdir("ux0:data/openjkdf2");
+    }
+    else {
+        chdir("ux0:data/openjkmots");
+    }
 #elif defined(TARGET_TWL)
     char tmp[128];
     extern char openjkdf2_aOrigCwd[512];

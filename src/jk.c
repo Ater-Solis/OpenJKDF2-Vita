@@ -2,7 +2,7 @@
 
 #include "types.h"
 
-#if defined(LINUX) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(LINUX) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
 #include <assert.h>
 #include <string.h>
 #include <stdlib.h>
@@ -328,7 +328,7 @@ char* _strcat(char* str, const char* concat)
     return str;
 }
 
-#if !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
 void* _memset(void* ptr, int val, size_t num)
 {
     size_t i;
@@ -338,9 +338,14 @@ void* _memset(void* ptr, int val, size_t num)
     }
     return ptr;
 }
+#elif defined(TARGET_VITA)
+void* _memset(void* ptr, int val, size_t num)
+{
+    return memset(ptr, val, num);
+}
 #endif
 
-#if !defined(MACOS) && !defined(WIN64_STANDALONE) && !defined(LINUX) && !defined(TARGET_RETRO_HOMEBREW)
+#if !defined(MACOS) && !defined(WIN64_STANDALONE) && !defined(LINUX) && !defined(TARGET_RETRO_HOMEBREW) && !defined(TARGET_VITA)
 void* memset(void* ptr, int val, size_t num)
 {
     int i;

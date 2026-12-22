@@ -728,7 +728,7 @@ void rdMaterial_FreeEntry(rdMaterial* pMaterial)
                 {
                     rdDDrawSurface* surface = &pTex->alphaMats[j];
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
                     if (surface->texture_loaded) {
                         stdPlatform_Printf("OpenJKDF2: rdMaterial_FreeEntry %s %x\n", pMaterial->mat_fpath, surface->texture_id);
                         std3D_PurgeSurfaceRefs(&pTex->alphaMats[j]);
@@ -770,7 +770,7 @@ void rdMaterial_FreeEntry(rdMaterial* pMaterial)
         {
             rdDDrawSurface* surface = &pTex->alphaMats[j];
 
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
             if (surface->texture_loaded) {
                 stdPlatform_Printf("OpenJKDF2: rdMaterial_FreeEntry %s %x\n", pMaterial->mat_fpath, surface->texture_id);
                 std3D_PurgeSurfaceRefs(&pTex->alphaMats[j]);
@@ -991,7 +991,7 @@ void rdMaterial_ResetCacheInfo(rdMaterial *pMaterial)
         rdTexture* texIter = &pMaterial->textures[i];
         for (int j = 0; j < texIter->num_mipmaps; j++)
         {
-#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW)
+#if defined(SDL2_RENDER) || defined(TARGET_RETRO_HOMEBREW) || defined(TARGET_VITA)
             std3D_PurgeSurfaceRefs(&texIter->alphaMats[j]);
             std3D_PurgeSurfaceRefs(&texIter->opaqueMats[j]);
 #endif
