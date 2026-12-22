@@ -21,6 +21,7 @@ OpenJKDF2 supports the following configurations:
 | ARM64 Android | OpenGL ES 3 | ARMv8 Android compilation with SDL2 and OpenAL Soft. |
 | Nintendo DSi | Custom | Nintendo DSi port with hardware rendering, software audio. Extremely RAM-limited, supports emissive palettes. |
 | Dreamcast | Custom | KallistiOS+Dreamcast port with basic 3D rendering (no emissive palettes), HW accelerated audio including soundtrack and cutscenes. Extremely RAM-limited. |
+| PlayStation Vita | sceGxm | Native PS Vita port for both DF2 and Mysteries of the Sith targeting stock 333/111 MHz clocks with offline-compiled `.gxp` shaders, native `sceAudio` mixer + Ogg soundtrack, and `SceAvPlayer` hardware MP4 cutscenes. |
 | 32-bit Windows/SDL2 | OpenGL 1.1 | Windows compilation with SDL2 and OpenAL Soft. DirectX dependencies are replaced with SDL2 and OpenAL. Targeting Windows XP ~ Windows 7 |
 | Emscripten/WebAssembly | WebGL 2/OpenGL ES 3 | WebAssembly with SDL2 and OpenAL. Runs in a web browser. Since WASM only supports 32-bit pointers, this will likely be less buggy than 64-bit, but less performant. |
 
@@ -103,6 +104,83 @@ OpenJKDF2 requires game data from a licensed copy of Jedi Knight: Dark Forces II
         ├── 54A.SMK
         └── 57A.SMK
 ```
+
+## PlayStation Vita Port (DF2 & Mysteries of the Sith)
+
+OpenJKDF2-Vita provides separate native PlayStation Vita VPKs for both **Star Wars Jedi Knight: Dark Forces II** (`JKDF20001`) and **Star Wars Jedi Knight: Mysteries of the Sith** (`JKMOTS001`), targeting **stock 333/111 MHz clocks** at native 960×544 (capped at 30 FPS) using a native `sceGxm` renderer, offline pre-compiled `.gxp` shaders (no `libshacccg.suprx` required), a dedicated Core 2 `sceAudio` software mixer with Ogg Vorbis soundtrack support, and `SceAvPlayer` hardware-accelerated MP4 cutscenes.
+
+### End-User Installation Guide
+
+1. **Install the VPK(s)** via VitaShell:
+   - **Dark Forces II**: `openjkdf2_vita.vpk` (Title ID: `JKDF20001`)
+   - **Mysteries of the Sith**: `openjkmots_vita.vpk` (Title ID: `JKMOTS001`)
+2. **Copy your game data** from a legitimate PC copy (GOG or Steam) to your Vita:
+   - **Dark Forces II** -> `ux0:data/openjkdf2/`
+     - Required folders: `episode/`, `resource/` (including `Res1hi.gob`, `Res2.gob`, `jk_.cd`, and `resource/video/`), and optionally `MUSIC/` (`Track*.ogg`) for the CD soundtrack.
+   - **Mysteries of the Sith** -> `ux0:data/openjkmots/`
+     - Required folders: `episode/`, `resource/` (including `JkMres.gob`, `Jkm.gob`, `video/`, etc.), and optionally `MUSIC/` (`Track*.ogg`).
+3. **Convert cutscenes to Vita MP4 (strongly recommended)** — see [Cutscene Conversion & Quirks](#cutscene-conversion--quirks) below.
+4. **Launch the game** from LiveArea. When creating a player profile, the native PS Vita on-screen keyboard opens automatically (press **Triangle** at any time on a text field to reopen it).
+
+### Controls & Camera
+
+- **Menus (button-only, cursor hidden)**:
+  - **D-Pad / Left Stick**: Navigate menu items
+  - **Cross**: Confirm / Select
+  - **Circle / Start**: Back / Cancel
+  - **Triangle**: Open PS Vita on-screen keyboard on text fields
+- **Gameplay**:
+  - **Left Stick**: Move & Strafe
+  - **Right Stick**: Camera Look & Pitch
+  - **R Trigger / L Trigger**: Primary Fire / Secondary Fire
+  - **Cross**: Jump | **Circle**: Crouch | **Square**: Activate / Use | **Triangle**: Next Weapon
+  - **D-Pad Up/Down**: Cycle Inventory | **D-Pad Left/Right**: Cycle Force Powers
+  - **Select**: Use Selected Item/Force (and camera toggle via standard bindings) | **Start**: Pause Menu
+  - **Cross / Circle / Start** during cutscenes: Skip cutscene
+- **Auto Camera Perspective**: Equipping **Fists** or the **Lightsaber** automatically switches to **Third-Person**, while equipping any **blaster/gun** switches back to **First-Person**.
+
+### Cutscene Conversion & Quirks
+
+The original `.smk` (DF2) and `.san` (MotS) cutscenes are large and slow to load/decode on the Vita CPU. Converting them to Vita-compatible H.264/AAC `.mp4` files cuts their size dramatically and enables instant hardware-accelerated decoding via `SceAvPlayer` (you can delete the original `.smk`/`.san` files afterward to save SD card space):
+
+1. Ensure `ffmpeg` is installed and in your `PATH` (e.g., `winget install Gyan.FFmpeg`).
+2. For **Mysteries of the Sith (`.san`)**, FFmpeg's `sanm` demuxer skips LucasArts Smush `IACT` audio chunks. First compile the bundled audio extractor (`scripts/san_extract_wav.c`) once so `convert_movies_vita.ps1` can automatically extract and mux MotS cutscene audio:
+   ```powershell
+   gcc -O2 -Isrc/external/libsmusher/src scripts/san_extract_wav.c src/external/libsmusher/src/smush.c src/external/libsmusher/src/codec47.c src/external/libsmusher/src/codec48.c -lz -o scripts/san_extract_wav.exe
+   ```
+3. Run the batch converter on each game's `video` folder:
+   ```powershell
+   # Dark Forces II (.smk -> .mp4)
+   .\scripts\convert_movies_vita.ps1 -InputDir "C:\Games\JKDF2\resource\video" -OutputDir "C:\VitaMovies\df2"
+
+   # Mysteries of the Sith (.san -> .mp4 with extracted stereo IACT audio)
+   .\scripts\convert_movies_vita.ps1 -InputDir "C:\Games\MotS\resource\video" -OutputDir "C:\VitaMovies\mots"
+   ```
+4. Copy the resulting `.mp4` files into `ux0:data/openjkdf2/resource/video/` (DF2) and `ux0:data/openjkmots/resource/video/` (MotS).
+
+**Known Vita Quirks:**
+- **15 FPS cutscene cadence**: Original 1997 DF2 and MotS cutscenes were authored at 15 fps; FPS overlays will report ~15 fps during cutscenes because frames only flip when a new video frame arrives.
+- **Updating LiveArea assets**: If reinstalling a newer VPK over an older bubble shows a blank or outdated LiveArea, uninstall the bubble first (your data in `ux0:data/` is untouched) and delete `ur0:appmeta/JKDF20001` or `ur0:appmeta/JKMOTS001` before reinstalling.
+- **No `libshacccg.suprx` needed**: All `sceGxm` shaders are pre-compiled offline with `psp2cgc` and embedded into `eboot.bin`.
+- **Debug log**: Runtime diagnostics are written to `ux0:data/openjkdf2/vita_debug.log` (DF2) and `ux0:data/openjkmots/vita_debug.log` (MotS).
+
+### Building for PlayStation Vita
+
+**Prerequisites (Windows / MSYS2):**
+- [VitaSDK](https://vitasdk.org/) (`arm-vita-eabi-gcc`, `vita-mksfoex`, `vita-pack-vpk`, `vorbisfile`, `libpng`, `zlib`) with `VITASDK` environment variable set
+- `psp2cgc` shader compiler (set `SCE_PSP2_SDK_DIR` or place `psp2cgc.exe` in `PATH`)
+- CMake, Ninja, and Python 3
+
+**Build commands:**
+```powershell
+# Build both DF2 and MotS VPKs
+.\build_vita.ps1 -Target all
+
+# Or build individually
+.\build_vita.ps1 -Target df2
+.\build_vita.ps1 -Target mots
+```
+Outputs are written to `build_vita_df2/openjkdf2_vita.vpk` and `build_vita_mots/openjkmots_vita.vpk`. Any LiveArea assets placed in `build_vita_df2/sce_sys/` or `build_vita_mots/sce_sys/` (`icon0.png` 128×128, `livearea/contents/bg.png` 840×500, `startup.png` 280×158, all 8-bit indexed PNG, plus `template.xml`) are automatically bundled into the VPK.
 
 ## Building
 
