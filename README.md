@@ -135,7 +135,8 @@ OpenJKDF2-Vita provides separate native PlayStation Vita VPKs for both **Star Wa
   - **R Trigger / L Trigger**: Primary Fire / Secondary Fire
   - **Cross**: Jump | **Circle**: Crouch | **Square**: Activate / Use | **Triangle**: Next Weapon
   - **D-Pad Up/Down**: Cycle Inventory | **D-Pad Left/Right**: Cycle Force Powers
-  - **Select**: Use Selected Item/Force (and camera toggle via standard bindings) | **Start**: Pause Menu
+  - **Select**: Use Selected Item/Force | **Start**: Pause Menu
+  - **Quick Shortcuts (hold Select)**: `Select + R` Quick Save | `Select + L` Quick Load | `Select + Circle` Toggle 1P/3P Camera | `Select + Triangle` Previous Weapon
   - **Cross / Circle / Start** during cutscenes: Skip cutscene
 - **Auto Camera Perspective**: Equipping **Fists** or the **Lightsaber** automatically switches to **Third-Person**, while equipping any **blaster/gun** switches back to **First-Person**.
 

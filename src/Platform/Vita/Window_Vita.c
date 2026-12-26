@@ -85,6 +85,7 @@ int Window_Main_Linux(int argc, char** argv)
 
     result = Main_Startup(cmdLine);
 
+#ifdef VITA_DEBUG_LOG
     {
 #ifdef VITA_MOTS_BUILD
         FILE* lf = fopen("ux0:data/openjkmots/vita_debug.log", "a");
@@ -96,6 +97,7 @@ int Window_Main_Linux(int argc, char** argv)
             fclose(lf);
         }
     }
+#endif
 
     int fullscreen = wuRegistry_GetBool("Window_isFullscreen", 1);
     int hidpi = wuRegistry_GetBool("Window_isHiDpi", 0);

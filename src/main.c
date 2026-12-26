@@ -354,6 +354,7 @@ KOS_INIT_FLAGS(INIT_DEFAULT | INIT_CONTROLLER);
 
 #ifdef TARGET_VITA
 #include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/threadmgr.h>
 #include <psp2/power.h>
 #include <psp2/io/stat.h>
 #include <psp2/io/fcntl.h>
@@ -365,6 +366,7 @@ unsigned int sceUserMainThreadStackSize = 512 * 1024;
 
 void vita_early_log(const char* msg)
 {
+#ifdef VITA_DEBUG_LOG
 #ifdef VITA_MOTS_BUILD
     const char* path = "ux0:data/openjkmots/vita_debug.log";
 #else
@@ -375,6 +377,42 @@ void vita_early_log(const char* msg)
         sceIoWrite(fd, msg, strlen(msg));
         sceIoClose(fd);
     }
+#else
+    (void)msg;
+#endif
+}
+
+extern void stdSound_VitaSetSuspended(int suspended);
+
+static int vita_power_cb(int notifyId, int notifyCount, int powerInfo, void* common)
+{
+    (void)notifyId;
+    (void)notifyCount;
+    (void)common;
+    if (powerInfo & SCE_POWER_CB_APP_SUSPEND) {
+        stdSound_VitaSetSuspended(1);
+    } else if (powerInfo & SCE_POWER_CB_APP_RESUMING) {
+        scePowerSetArmClockFrequency(333);
+        scePowerSetBusClockFrequency(111);
+        scePowerSetGpuClockFrequency(111);
+        scePowerSetGpuXbarClockFrequency(111);
+        stdSound_VitaSetSuspended(0);
+    }
+    return 0;
+}
+
+static int vita_power_cb_thread(SceSize args, void* argp)
+{
+    (void)args;
+    (void)argp;
+    int cbid = sceKernelCreateCallback("jkdf2_power_cb", 0, vita_power_cb, NULL);
+    if (cbid >= 0) {
+        scePowerRegisterCallback(cbid);
+        while (1) {
+            sceKernelDelayThreadCB(1000000);
+        }
+    }
+    return 0;
 }
 #endif // TARGET_VITA
 
@@ -672,18 +710,35 @@ int main(int argc, char** argv)
     scePowerSetGpuClockFrequency(111);
     scePowerSetGpuXbarClockFrequency(111);
 
+    // Register sleep/resume power callback thread for clean standby handling
+    {
+        SceUID pwrThd = sceKernelCreateThread("jkdf2_power_cb", vita_power_cb_thread, 0x10000100, 0x4000, 0, 0, NULL);
+        if (pwrThd >= 0) {
+            sceKernelStartThread(pwrThd, 0, NULL);
+        }
+    }
+
     sceIoMkdir("ux0:data", 0777);
 #ifdef VITA_MOTS_BUILD
     sceIoMkdir("ux0:data/openjkmots", 0777);
+#ifdef VITA_DEBUG_LOG
     sceIoRemove("ux0:data/openjkmots/vita_debug.log");
+#endif
     vita_early_log("OpenJKDF2-Vita (MotS) main() entered\n");
     chdir("ux0:data/openjkmots");
+#ifdef VITA_AUTOBOOT_MAP
+    static char* vitaMotsArgv[] = { "openjkmots", "-motsCompat", "-autostart", "-sp", "-episode", "JKM", "-map", VITA_AUTOBOOT_MAP, NULL };
+    argc = 8;
+#else
     static char* vitaMotsArgv[] = { "openjkmots", "-motsCompat", NULL };
     argc = 2;
+#endif
     argv = vitaMotsArgv;
 #else
     sceIoMkdir("ux0:data/openjkdf2", 0777);
+#ifdef VITA_DEBUG_LOG
     sceIoRemove("ux0:data/openjkdf2/vita_debug.log");
+#endif
     vita_early_log("OpenJKDF2-Vita (DF2) main() entered\n");
     chdir("ux0:data/openjkdf2");
 #ifdef VITA_AUTOBOOT_MAP

@@ -352,6 +352,7 @@ static uint16_t         s_idxStageBuf[VITA_SEQ_IDX_COUNT];
 
 static void vita_log(const char* fmt, ...)
 {
+#ifdef VITA_DEBUG_LOG
 #ifdef VITA_MOTS_BUILD
     const char* logPath = "ux0:data/openjkmots/vita_debug.log";
 #else
@@ -364,6 +365,9 @@ static void vita_log(const char* fmt, ...)
     vfprintf(f, fmt, ap);
     va_end(ap);
     fclose(f);
+#else
+    (void)fmt;
+#endif
 }
 
 // -----------------------------------------------------------------------------
@@ -1489,6 +1493,31 @@ static void* vita_tex_arena_alloc(size_t bytes)
     return (uint8_t*)s_texArena.ptr + off;
 }
 
+// PowerVR SGX543 Morton/Z-order swizzle index for power-of-two textures
+static inline uint32_t vita_morton_index(uint32_t x, uint32_t y, uint32_t w, uint32_t h)
+{
+    uint32_t minDim = (w < h) ? w : h;
+    uint32_t idx = 0;
+    uint32_t bit = 1;
+    uint32_t shift = 0;
+    while (bit < minDim) {
+        idx |= ((y & bit) << shift) | ((x & bit) << (shift + 1));
+        bit <<= 1;
+        shift++;
+    }
+    if (w > h) {
+        idx |= (x & ~(minDim - 1)) * minDim;
+    } else if (h > w) {
+        idx |= (y & ~(minDim - 1)) * minDim;
+    }
+    return idx;
+}
+
+static inline int vita_is_pot(uint32_t v)
+{
+    return (v >= 8) && ((v & (v - 1)) == 0);
+}
+
 int std3D_AddToTextureCache(tVBuffer* vbuf, rdDDrawSurface* texture, int is_alpha_tex, int no_alpha)
 {
     if (Main_bHeadless)
@@ -1505,26 +1534,45 @@ int std3D_AddToTextureCache(tVBuffer* vbuf, rdDDrawSurface* texture, int is_alph
     if (!width || !height)
         return 1;
 
-    // sceGxmTextureInitLinear requires row stride aligned to 8 pixels
-    uint32_t stridePx = ALIGN_UP(width, 8);
     uint8_t* src8 = (uint8_t*)vbuf->surface_lock_alloc;
     uint16_t* src16 = (uint16_t*)vbuf->surface_lock_alloc;
     if (!src8)
         return 1;
 
+    // Swizzle power-of-two world textures (8..1024) for higher SGX543 texture cache hit rate
+    int useSwizzle = vita_is_pot(width) && vita_is_pot(height) && width <= 1024 && height <= 1024;
+    uint32_t stridePx = useSwizzle ? width : ALIGN_UP(width, 8);
     size_t texBytes = (size_t)stridePx * (size_t)height * 2;
     void* texMem = vita_tex_arena_alloc(texBytes);
     if (!texMem)
         return 1;
 
+    // Stage into cached RAM when swizzling so Morton scatter writes stay in L1 cache,
+    // then burst-copy once into uncached GPU arena memory.
+    uint16_t* stageBuf = useSwizzle ? (uint16_t*)malloc(texBytes) : NULL;
+    if (useSwizzle && !stageBuf) {
+        useSwizzle = 0;
+        stridePx = ALIGN_UP(width, 8);
+    }
+
     SceGxmTexture gxmTex;
     SceGxmTextureFormat fmt;
 
     if (vbuf->format.format.is16bit) {
-        uint16_t* dst = (uint16_t*)texMem;
         uint32_t rowPx = vbuf->format.rowSize / 2;
-        for (uint32_t y = 0; y < height; y++) {
-            memcpy(dst + (size_t)y * stridePx, src16 + (size_t)y * rowPx, width * sizeof(uint16_t));
+        if (useSwizzle) {
+            for (uint32_t y = 0; y < height; y++) {
+                const uint16_t* srow = src16 + (size_t)y * rowPx;
+                for (uint32_t x = 0; x < width; x++) {
+                    stageBuf[vita_morton_index(x, y, width, height)] = srow[x];
+                }
+            }
+            memcpy(texMem, stageBuf, texBytes);
+        } else {
+            uint16_t* dst = (uint16_t*)texMem;
+            for (uint32_t y = 0; y < height; y++) {
+                memcpy(dst + (size_t)y * stridePx, src16 + (size_t)y * rowPx, width * sizeof(uint16_t));
+            }
         }
         fmt = (is_alpha_tex && !no_alpha)
             ? SCE_GXM_TEXTURE_FORMAT_A1R5G5B5
@@ -1557,19 +1605,36 @@ int std3D_AddToTextureCache(tVBuffer* vbuf, rdDDrawSurface* texture, int is_alph
             }
         }
 
-        uint16_t* dst = (uint16_t*)texMem;
         uint32_t rowBytes = vbuf->format.rowSize;
-        for (uint32_t y = 0; y < height; y++) {
-            const uint8_t* srow = src8 + (size_t)y * rowBytes;
-            uint16_t* drow = dst + (size_t)y * stridePx;
-            for (uint32_t x = 0; x < width; x++) {
-                drow[x] = lut[srow[x]];
+        if (useSwizzle) {
+            for (uint32_t y = 0; y < height; y++) {
+                const uint8_t* srow = src8 + (size_t)y * rowBytes;
+                for (uint32_t x = 0; x < width; x++) {
+                    stageBuf[vita_morton_index(x, y, width, height)] = lut[srow[x]];
+                }
+            }
+            memcpy(texMem, stageBuf, texBytes);
+        } else {
+            uint16_t* dst = (uint16_t*)texMem;
+            for (uint32_t y = 0; y < height; y++) {
+                const uint8_t* srow = src8 + (size_t)y * rowBytes;
+                uint16_t* drow = dst + (size_t)y * stridePx;
+                for (uint32_t x = 0; x < width; x++) {
+                    drow[x] = lut[srow[x]];
+                }
             }
         }
         fmt = useAlpha ? SCE_GXM_TEXTURE_FORMAT_A1R5G5B5 : SCE_GXM_TEXTURE_FORMAT_R5G6B5;
     }
 
-    sceGxmTextureInitLinear(&gxmTex, texMem, fmt, width, height, 0);
+    if (stageBuf)
+        free(stageBuf);
+
+    if (useSwizzle) {
+        sceGxmTextureInitSwizzled(&gxmTex, texMem, fmt, width, height, 0);
+    } else {
+        sceGxmTextureInitLinear(&gxmTex, texMem, fmt, width, height, 0);
+    }
     sceGxmTextureSetMinFilter(&gxmTex, SCE_GXM_TEXTURE_FILTER_LINEAR);
     sceGxmTextureSetMagFilter(&gxmTex, SCE_GXM_TEXTURE_FILTER_LINEAR);
     sceGxmTextureSetUAddrMode(&gxmTex, SCE_GXM_TEXTURE_ADDR_REPEAT);

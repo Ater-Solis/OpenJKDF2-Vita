@@ -53,7 +53,13 @@ typedef struct vitaVoice {
 // Mixer thread & state
 static int                s_audioReady = 0;
 static volatile int       s_audioRun = 0;
+static volatile int       s_audioSuspended = 0;
 static int                s_audioPort = -1;
+
+void stdSound_VitaSetSuspended(int suspended)
+{
+    s_audioSuspended = suspended ? 1 : 0;
+}
 static SceUID             s_audioThd = -1;
 static SceKernelLwMutexWork s_audioMtx;
 static int                s_mtxInitted = 0;
@@ -278,6 +284,10 @@ static void vita_mix_cutscene(void)
         return;
 
     uint32_t stepFp = (uint32_t)(((uint64_t)s_csRate << 16) / VITA_AUDIO_RATE);
+    float csVol = (float)jkGuiSound_cutsceneVolume;
+    if (csVol < 0.0f) csVol = 0.0f;
+    if (csVol > 1.0f) csVol = 1.0f;
+    int32_t csVolFp = (int32_t)(csVol * 32768.0f);
 
     for (int i = 0; i < VITA_AUDIO_SAMPLES; i++) {
         uint32_t avail = s_csRingW - s_csRingR;
@@ -307,8 +317,8 @@ static void vita_mix_cutscene(void)
             }
         }
 
-        s_mixAccum[i * 2 + 0] += s_csLastL;
-        s_mixAccum[i * 2 + 1] += s_csLastR;
+        s_mixAccum[i * 2 + 0] += ((int32_t)s_csLastL * csVolFp) >> 15;
+        s_mixAccum[i * 2 + 1] += ((int32_t)s_csLastR * csVolFp) >> 15;
         s_csFracFp += stepFp;
     }
 }
@@ -326,8 +336,13 @@ static void vita_mix_music(void)
         while (s_oggPcmPos >= s_oggPcmFrames) {
             int section = 0;
             long bytes = ov_read(&s_oggFile, (char*)s_oggPcm, sizeof(s_oggPcm), 0, 2, 1, &section);
+            if (bytes == 0) {
+                // Seamless Ogg soundtrack loop
+                if (ov_pcm_seek(&s_oggFile, 0) == 0) {
+                    bytes = ov_read(&s_oggFile, (char*)s_oggPcm, sizeof(s_oggPcm), 0, 2, 1, &section);
+                }
+            }
             if (bytes <= 0) {
-                // Loop or mark ended
                 s_oggEnded = 1;
                 return;
             }
@@ -361,6 +376,10 @@ static int vita_audio_thread(SceSize args, void* argp)
     int bufIdx = 0;
 
     while (s_audioRun) {
+        if (s_audioSuspended) {
+            sceKernelDelayThread(20000);
+            continue;
+        }
         memset(s_mixAccum, 0, sizeof(s_mixAccum));
 
         vita_audio_lock();

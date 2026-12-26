@@ -3510,8 +3510,8 @@ void jkGuiRend_UpdateController()
         // sending VK_RETURN (which would hijack selection to pReturnKeyShortcutElement,
         // e.g. jumping to Objectives instead of Map). On a textbox, Cross opens Vita OSK.
         if (jkGuiRend_activeMenu->focusedElement && jkGuiRend_activeMenu->focusedElement->type == ELEMENT_TEXTBOX) {
-            extern void stdControl_VitaForceShowKeyboard(void);
-            stdControl_VitaForceShowKeyboard();
+            extern void stdControl_VitaForceShowKeyboardWithText(const char16_t* initText);
+            stdControl_VitaForceShowKeyboardWithText(jkGuiRend_activeMenu->focusedElement->wstr);
         }
         else if (jkGuiRend_activeMenu != &jkGuiSaveLoad_menu && !(jkGuiRend_activeMenu == &jkGuiDialog_OkCancel_menu && jkGuiRend_lastActiveMenu == &jkGuiSaveLoad_menu)) {
             jkGuiElement* pTarget = jkGuiRend_activeMenu->lastMouseOverClickable;

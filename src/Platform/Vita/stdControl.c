@@ -16,6 +16,8 @@
 #include "Platform/stdControl.h"
 
 #include "Devices/sithControl.h"
+#include "Dss/sithGamesave.h"
+#include "Gui/jkGUIRend.h"
 #include "Win95/Window.h"
 #include "stdPlatform.h"
 #include "jk.h"
@@ -155,7 +157,7 @@ int stdControl_VitaIsImeActive(void)
     return s_imeActive;
 }
 
-static void vita_open_ime_internal(void)
+static void vita_open_ime_internal(const char16_t* initText)
 {
     if (s_imeActive)
         return;
@@ -174,8 +176,15 @@ static void vita_open_ime_internal(void)
         i++;
     }
     s_imeTitle[i] = 0;
-    s_imeInitText[0] = 0;
+    memset(s_imeInitText, 0, sizeof(s_imeInitText));
     memset(s_imeInputBuf, 0, sizeof(s_imeInputBuf));
+
+    // Pre-fill Vita OSK with the focused textbox's existing text (e.g. savefile / profile name)
+    if (initText) {
+        for (int k = 0; k < 31 && initText[k]; k++) {
+            s_imeInitText[k] = (SceWChar16)initText[k];
+        }
+    }
 
     SceImeDialogParam param;
     sceImeDialogParamInit(&param);
@@ -196,10 +205,16 @@ static void vita_open_ime_internal(void)
     }
 }
 
+void stdControl_VitaForceShowKeyboardWithText(const char16_t* initText)
+{
+    s_imeDismissedForFocus = 0;
+    vita_open_ime_internal(initText);
+}
+
 void stdControl_VitaForceShowKeyboard(void)
 {
     s_imeDismissedForFocus = 0;
-    vita_open_ime_internal();
+    vita_open_ime_internal(NULL);
 }
 
 void stdControl_ShowSystemKeyboard()
@@ -300,26 +315,53 @@ void stdControl_ReadControls()
     stdControl_updateKHz = khz;
     stdControl_updateHz = khz * 1000.0;
 
+    static uint32_t s_prevGameplayBtns = 0;
+    static int s_selectComboUsed = 0;
+
     SceCtrlData pad;
     memset(&pad, 0, sizeof(pad));
     if (sceCtrlPeekBufferPositive(0, &pad, 1) >= 0) {
         uint32_t b = pad.buttons;
+        uint32_t pressed = b & ~s_prevGameplayBtns;
+        s_prevGameplayBtns = b;
 
         // Exact mapping for sithControl_MapDefaultsJoystick():
         // In menus (!jkGame_isDDraw), Cross acts as KEY_JOY1_B1 (Confirm/Select) for jkGuiRend_UpdateController().
-        // In gameplay (jkGame_isDDraw), Cross = Jump (B4) and Select = Use Selected Force/Inv (B1).
-        stdControl_UpdateKeyState(KEY_JOY1_B17, !!(b & SCE_CTRL_RTRIGGER), stdControl_curReadTime); // Primary Fire
-        stdControl_UpdateKeyState(KEY_JOY1_B16, !!(b & SCE_CTRL_LTRIGGER), stdControl_curReadTime); // Secondary Fire
+        // In gameplay (jkGame_isDDraw), Cross = Jump (B4), Select = Use Selected Force/Inv (B1),
+        // and Select + {R, L, Circle, Triangle} = {QuickSave, QuickLoad, Camera Toggle, Prev Weapon}.
+        int selHeld = (jkGame_isDDraw && (b & SCE_CTRL_SELECT)) ? 1 : 0;
+        if (!selHeld) {
+            s_selectComboUsed = 0;
+        }
+        int comboQuickSave  = selHeld && (b & SCE_CTRL_RTRIGGER);
+        int comboQuickLoad  = selHeld && (pressed & SCE_CTRL_LTRIGGER);
+        int comboCamera     = selHeld && (b & SCE_CTRL_CIRCLE);
+        int comboPrevWeapon = selHeld && (b & SCE_CTRL_TRIANGLE);
+        if (comboQuickSave || comboQuickLoad || comboCamera || comboPrevWeapon) {
+            s_selectComboUsed = 1;
+        }
+
+        if (comboQuickLoad) {
+            sithGamesave_Restore("_JKAUTO_.JKS", 0, 1);
+        }
+
+        stdControl_UpdateKeyState(DIK_F9,       comboQuickSave,  stdControl_curReadTime); // Quick Save
+        stdControl_UpdateKeyState(DIK_MINUS,    comboCamera,     stdControl_curReadTime); // Manual 1P/3P Camera Toggle
+        stdControl_UpdateKeyState(KEY_JOY1_B10, comboPrevWeapon, stdControl_curReadTime); // Previous Weapon
+
+        stdControl_UpdateKeyState(KEY_JOY1_B17, !selHeld && !!(b & SCE_CTRL_RTRIGGER), stdControl_curReadTime); // Primary Fire
+        stdControl_UpdateKeyState(KEY_JOY1_B16, !selHeld && !!(b & SCE_CTRL_LTRIGGER), stdControl_curReadTime); // Secondary Fire
         if (!jkGame_isDDraw) {
             stdControl_UpdateKeyState(KEY_JOY1_B1, !!(b & SCE_CTRL_CROSS), stdControl_curReadTime); // Menu Confirm
             stdControl_UpdateKeyState(KEY_JOY1_B4, 0, stdControl_curReadTime);
         } else {
-            stdControl_UpdateKeyState(KEY_JOY1_B4, !!(b & SCE_CTRL_CROSS),  stdControl_curReadTime); // Jump
-            stdControl_UpdateKeyState(KEY_JOY1_B1, !!(b & SCE_CTRL_SELECT), stdControl_curReadTime); // Use Last Selected Force/Inv
+            stdControl_UpdateKeyState(KEY_JOY1_B4, !!(b & SCE_CTRL_CROSS), stdControl_curReadTime); // Jump
+            // Fire Use Selected Force/Inv only on plain Select (when not used as a combo modifier)
+            stdControl_UpdateKeyState(KEY_JOY1_B1, selHeld && !s_selectComboUsed, stdControl_curReadTime);
         }
-        stdControl_UpdateKeyState(KEY_JOY1_B2,  !!(b & SCE_CTRL_CIRCLE),   stdControl_curReadTime); // Crouch
-        stdControl_UpdateKeyState(KEY_JOY1_B3,  !!(b & SCE_CTRL_SQUARE),   stdControl_curReadTime); // Activate / Use
-        stdControl_UpdateKeyState(KEY_JOY1_B11, !!(b & SCE_CTRL_TRIANGLE), stdControl_curReadTime); // Next Weapon
+        stdControl_UpdateKeyState(KEY_JOY1_B2,  !selHeld && !!(b & SCE_CTRL_CIRCLE),   stdControl_curReadTime); // Crouch
+        stdControl_UpdateKeyState(KEY_JOY1_B3,  !!(b & SCE_CTRL_SQUARE),               stdControl_curReadTime); // Activate / Use
+        stdControl_UpdateKeyState(KEY_JOY1_B11, !selHeld && !!(b & SCE_CTRL_TRIANGLE), stdControl_curReadTime); // Next Weapon
 
         // D-pad: Inventory (Up/Down) & Force Powers (Left/Right)
         stdControl_UpdateKeyState(KEY_JOY1_HUP,    !!(b & SCE_CTRL_UP),    stdControl_curReadTime);
